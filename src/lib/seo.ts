@@ -83,17 +83,35 @@ export function productTitle(name: string, short: string, where: string, price: 
   }
   return `${shorten(base, 62 - pr.length)}${pr}`;
 }
+/** Whole sentences of the partner text that fit `room` characters (13. 12. 2026: the old cut at the last space/comma gave
+ *  "Na výběr masáž v délce 30." and "Věnovat se vám bude."). Questions and 1–3 word scraps ("Skvělé.") are skipped. */
+function leadSentences(raw: string, room: number): string {
+  const text = stripTags(raw).replace(/\s+/g, ' ').trim();
+  const sents = (text.match(/[^.!?]+[.!?]*(?=\s|$)/g) ?? []).map((x) => x.trim())
+    .filter((x) => !x.endsWith('?') && x.split(' ').length >= 4).map((x) => x.replace(/[.!\s]+$/, ''));
+  let out = '';
+  for (const x of sents) {
+    const next = out ? `${out}. ${x}` : x;
+    if (next.length > room) break;
+    out = next;
+  }
+  if (out || !sents[0]) return out;
+  // one long first sentence: keep only a clean clause (cut at a comma/dash); a mid-phrase cut reads as a fragment, so then no lead
+  const head = sents[0].slice(0, room + 1);
+  const br = Math.max(head.lastIndexOf(', '), head.lastIndexOf(' – '), head.lastIndexOf(' - '));
+  const cut = br > room * 0.5 ? head.slice(0, br).replace(/[\s,;:–-]+$/, '') : '';
+  const w = cut.split(' ');
+  return w.length >= 4 && !/^\d+$/.test(w[w.length - 1]!) && w[w.length - 1]!.length > 2 ? cut : '';
+}
 /** Offer description ≤ ~158 characters: what it is, where, the price, why now. */
 export function productDesc(custom: string, name: string, lead: string, where: string, price: number, voucher = true, unit = ''): string {
   if (custom) return custom;
-  const first = stripTags(lead.split('\n').map((x) => x.trim().replace(/\.$/, '')).filter(Boolean).slice(0, 3).join(', ')).replace(/\s+/g, ' ').trim();
   const tail = voucher ? 'Voucher ihneď e-mailom.' : 'Rezervácia online.';
   const head = `${shorten(name, 70)}${where && where !== HOME_COUNTRY && !mentions(name, where) ? ` (${where})` : ''}`.replace(/[.!?]+$/, '') + '.';
   const pr = price > 0 ? ` Cena od ${eur(price)}${unit ? ' ' + unit : ''}.` : '';
   const room = 158 - head.length - pr.length - tail.length - 2;
-  // a lead cut mid-sentence ends with an ellipsis, a whole one with its full stop — never ".."
-  const cut = first ? shorten(first, room - 1) : '';
-  const lead2 = first && room > 30 ? ` ${cut}${cut.length < first.length ? '…' : '.'}`.replace(/[.,;:]+(…|\.)$/, '$1') : '';
+  const first = room > 30 ? leadSentences(lead, room - 2) : '';
+  const lead2 = first ? ` ${first}.` : '';
   return `${head}${lead2}${pr} ${tail}`.replace(/\s+/g, ' ').trim();
 }
 /** Article title for the SERP: whole when it fits, else cut at a natural break (titles of the old blog run 90–115 chars). */

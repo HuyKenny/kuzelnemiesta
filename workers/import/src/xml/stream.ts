@@ -17,7 +17,7 @@ export interface XmlLimits {
   maxItemNodes: number;  // elements inside one item
   maxTotalChars: number; // whole document
 }
-export const DEFAULT_LIMITS: XmlLimits = { maxDepth: 40, maxItemChars: 4_000_000, maxItemNodes: 50_000, maxTotalChars: 900_000_000 };
+export const DEFAULT_LIMITS: XmlLimits = { maxDepth: 40, maxItemChars: 4_000_000, maxItemNodes: 200_000, maxTotalChars: 900_000_000 };
 
 const ENTITIES: Record<string, string> = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
 function decodeEntities(s: string): string {
