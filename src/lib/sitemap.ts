@@ -11,7 +11,7 @@ const HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n';
 function urlset(urls: U[]): string {
   const images = urls.some((u) => u.img);
   return HEAD + `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${images ? ' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"' : ''}>\n` +
-    urls.map((u) => `\t<url>\n\t\t<loc>${esc(u.loc)}</loc>${u.mod ? `\n\t\t<lastmod>${u.mod}</lastmod>` : ''}` +
+    urls.map((u) => `\t<url>\n\t\t<loc>${esc(u.loc).replace(/%[0-9a-f]{2}/gi, (m) => m.toUpperCase())}</loc>${u.mod ? `\n\t\t<lastmod>${u.mod}</lastmod>` : ''}` +
       (u.img ? `\n\t\t<image:image>\n\t\t\t<image:loc>${esc(u.img)}</image:loc>\n\t\t</image:image>` : '') + '\n\t</url>').join('\n') + '\n</urlset>';
 }
 const latest = (urls: U[]) => urls.reduce((m, u) => (u.mod > m ? u.mod : m), '');
